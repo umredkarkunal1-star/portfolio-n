@@ -1,5 +1,6 @@
 import { Check, Database, MessageSquare, Search, Sparkles, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { scheduleVisibleTimeout } from './scheduleVisibleTimeout'
 
 type WorkflowNodeProps = {
   title: string
@@ -55,8 +56,13 @@ function useReducedMotion() {
     const updatePreference = () => setReduced(media.matches)
 
     updatePreference()
-    media.addEventListener('change', updatePreference)
-    return () => media.removeEventListener('change', updatePreference)
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', updatePreference)
+      return () => media.removeEventListener('change', updatePreference)
+    }
+
+    media.addListener(updatePreference)
+    return () => media.removeListener(updatePreference)
   }, [])
 
   return reduced
@@ -70,11 +76,9 @@ export default function AnimatedWorkflow() {
     if (reducedMotion) return
 
     const delays = [900, 850, 900, 900, 900, 1800, 450]
-    const timer = window.setTimeout(() => {
+    return scheduleVisibleTimeout(() => {
       setStage((current) => current === 6 ? 0 : current + 1)
     }, delays[stage])
-
-    return () => window.clearTimeout(timer)
   }, [reducedMotion, stage])
 
   const activeStage = reducedMotion ? 5 : stage

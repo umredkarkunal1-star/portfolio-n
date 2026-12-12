@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { scheduleVisibleTimeout } from './scheduleVisibleTimeout'
 
 const FIRST_COMMAND = 'npm create acme@latest my-app'
 const SECOND_COMMAND = 'cd my-app && npm run dev'
@@ -13,8 +14,13 @@ function useReducedMotion() {
     const updatePreference = () => setReduced(media.matches)
 
     updatePreference()
-    media.addEventListener('change', updatePreference)
-    return () => media.removeEventListener('change', updatePreference)
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', updatePreference)
+      return () => media.removeEventListener('change', updatePreference)
+    }
+
+    media.addListener(updatePreference)
+    return () => media.removeListener(updatePreference)
   }, [])
 
   return reduced
@@ -61,72 +67,70 @@ export default function AnimatedTerminal() {
       return
     }
 
-    let timer = 0
     const later = (callback: () => void, delay: number) => {
-      timer = window.setTimeout(callback, delay)
+      return scheduleVisibleTimeout(callback, delay)
     }
 
+    let cleanup = () => {}
     switch (stage) {
       case 0:
-        later(() => setStage(1), 500)
+        cleanup = later(() => setStage(1), 500)
         break
       case 1:
         if (firstTyped < FIRST_COMMAND.length) {
-          later(() => setFirstTyped((value) => value + 1), 55)
+          cleanup = later(() => setFirstTyped((value) => value + 1), 55)
         } else {
-          later(() => setStage(2), 400)
+          cleanup = later(() => setStage(2), 400)
         }
         break
       case 2:
-        later(() => setStage(3), 520)
+        cleanup = later(() => setStage(3), 520)
         break
       case 3:
-        later(() => setStage(4), 420)
+        cleanup = later(() => setStage(4), 420)
         break
       case 4:
-        later(() => setStage(5), 840)
+        cleanup = later(() => setStage(5), 840)
         break
       case 5:
-        later(() => setStage(6), 480)
+        cleanup = later(() => setStage(6), 480)
         break
       case 6:
-        later(() => setStage(7), 420)
+        cleanup = later(() => setStage(7), 420)
         break
       case 7:
         if (secondTyped < SECOND_COMMAND.length) {
-          later(() => setSecondTyped((value) => value + 1), 55)
+          cleanup = later(() => setSecondTyped((value) => value + 1), 55)
         } else {
-          later(() => setStage(8), 380)
+          cleanup = later(() => setStage(8), 380)
         }
         break
       case 8:
-        later(() => setStage(9), 300)
+        cleanup = later(() => setStage(9), 300)
         break
       case 9:
-        later(() => setStage(10), 300)
+        cleanup = later(() => setStage(10), 300)
         break
       case 10:
-        later(() => setStage(11), 300)
+        cleanup = later(() => setStage(11), 300)
         break
       case 11:
-        later(() => setClearing(true), 2200)
+        cleanup = later(() => setClearing(true), 2200)
         break
     }
 
-    return () => window.clearTimeout(timer)
+    return cleanup
   }, [firstTyped, reducedMotion, secondTyped, stage])
 
   useEffect(() => {
     if (!clearing) return
 
-    const timer = window.setTimeout(() => {
+    return scheduleVisibleTimeout(() => {
       setStage(0)
       setFirstTyped(0)
       setSecondTyped(0)
       setClearing(false)
     }, 450)
-
-    return () => window.clearTimeout(timer)
   }, [clearing])
 
   const activeStage = reducedMotion ? 11 : stage
