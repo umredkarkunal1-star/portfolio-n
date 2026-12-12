@@ -366,21 +366,19 @@ function ProjectBrowser({
     <div
       className="project-browser"
       role="group"
-      aria-label={`${title} browser preview`}
+      aria-label={`${title} preview in a dark macOS-style browser window`}
       data-reveal="project"
       style={{ '--reveal-delay': `${index * 90}ms` } as React.CSSProperties}
     >
       <div className="project-browser__tabs-head">
+        <div className="project-browser__window-opt" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
         <div className="project-browser__tab-open">
-          <div className="project-browser__rounded project-browser__rounded--left"><div className="project-browser__mask-round" /></div>
           <span>{title}</span>
           <span className="project-browser__close-tab" aria-hidden="true">✕</span>
-          <div className="project-browser__rounded project-browser__rounded--right"><div className="project-browser__mask-round" /></div>
-        </div>
-        <div className="project-browser__window-opt" aria-hidden="true">
-          <button type="button" tabIndex={-1}>-</button>
-          <button type="button" tabIndex={-1}>□</button>
-          <button type="button" tabIndex={-1} className="project-browser__window-close">✕</button>
         </div>
       </div>
       <div className="project-browser__toolbar">
