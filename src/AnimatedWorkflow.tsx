@@ -1,6 +1,7 @@
 import { Check, Database, MessageSquare, Search, Sparkles, Zap } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { scheduleVisibleTimeout } from './scheduleVisibleTimeout'
+import { useAnimationVisibility } from './useAnimationVisibility'
 
 type WorkflowNodeProps = {
   title: string
@@ -46,42 +47,21 @@ function WorkflowNode({
   )
 }
 
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(() =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const updatePreference = () => setReduced(media.matches)
-
-    updatePreference()
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', updatePreference)
-      return () => media.removeEventListener('change', updatePreference)
-    }
-
-    media.addListener(updatePreference)
-    return () => media.removeListener(updatePreference)
-  }, [])
-
-  return reduced
-}
-
 export default function AnimatedWorkflow() {
-  const reducedMotion = useReducedMotion()
   const [stage, setStage] = useState(0)
+  const resetAnimation = useCallback(() => setStage(0), [])
+  const { elementRef, isVisible } = useAnimationVisibility(resetAnimation)
 
   useEffect(() => {
-    if (reducedMotion) return
+    if (!isVisible) return
 
     const delays = [900, 850, 900, 900, 900, 1800, 450]
     return scheduleVisibleTimeout(() => {
       setStage((current) => current === 6 ? 0 : current + 1)
     }, delays[stage])
-  }, [reducedMotion, stage])
+  }, [isVisible, stage])
 
-  const activeStage = reducedMotion ? 5 : stage
+  const activeStage = stage
   const resetting = activeStage === 6
   const visibleStage = resetting ? 0 : activeStage
   const signupActive = visibleStage === 1
@@ -144,6 +124,7 @@ export default function AnimatedWorkflow() {
 
   return (
     <div
+      ref={elementRef}
       className={`workflow-canvas${resetting ? ' is-resetting' : ''}`}
       role="img"
       aria-label="Animated workflow from a new signup through enrichment, lead scoring, and two simultaneous final actions"

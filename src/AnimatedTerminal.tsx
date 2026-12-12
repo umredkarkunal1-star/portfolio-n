@@ -1,30 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { scheduleVisibleTimeout } from './scheduleVisibleTimeout'
+import { useAnimationVisibility } from './useAnimationVisibility'
 
 const FIRST_COMMAND = 'npm create acme@latest my-app'
 const SECOND_COMMAND = 'cd my-app && npm run dev'
-
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(() =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const updatePreference = () => setReduced(media.matches)
-
-    updatePreference()
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', updatePreference)
-      return () => media.removeEventListener('change', updatePreference)
-    }
-
-    media.addListener(updatePreference)
-    return () => media.removeListener(updatePreference)
-  }, [])
-
-  return reduced
-}
 
 function Prompt({ children, cursor = false }: { children?: React.ReactNode; cursor?: boolean }) {
   return (
@@ -56,16 +35,20 @@ function SuccessLine({ children }: { children: React.ReactNode }) {
 }
 
 export default function AnimatedTerminal() {
-  const reducedMotion = useReducedMotion()
   const [stage, setStage] = useState(0)
   const [firstTyped, setFirstTyped] = useState(0)
   const [secondTyped, setSecondTyped] = useState(0)
   const [clearing, setClearing] = useState(false)
+  const resetAnimation = useCallback(() => {
+    setStage(0)
+    setFirstTyped(0)
+    setSecondTyped(0)
+    setClearing(false)
+  }, [])
+  const { elementRef, isVisible } = useAnimationVisibility(resetAnimation)
 
   useEffect(() => {
-    if (reducedMotion) {
-      return
-    }
+    if (!isVisible) return
 
     const later = (callback: () => void, delay: number) => {
       return scheduleVisibleTimeout(callback, delay)
@@ -120,7 +103,7 @@ export default function AnimatedTerminal() {
     }
 
     return cleanup
-  }, [firstTyped, reducedMotion, secondTyped, stage])
+  }, [firstTyped, isVisible, secondTyped, stage])
 
   useEffect(() => {
     if (!clearing) return
@@ -133,9 +116,9 @@ export default function AnimatedTerminal() {
     }, 450)
   }, [clearing])
 
-  const activeStage = reducedMotion ? 11 : stage
-  const activeFirstTyped = reducedMotion ? FIRST_COMMAND.length : firstTyped
-  const activeSecondTyped = reducedMotion ? SECOND_COMMAND.length : secondTyped
+  const activeStage = stage
+  const activeFirstTyped = firstTyped
+  const activeSecondTyped = secondTyped
   const showFirstCommand = activeStage >= 1
   const showCreating = activeStage === 2
   const showCreated = activeStage >= 3
@@ -150,6 +133,7 @@ export default function AnimatedTerminal() {
 
   return (
     <div
+      ref={elementRef}
       className={`terminal-window${clearing ? ' is-clearing' : ''}`}
       role="img"
       aria-label="Animated developer terminal showing an Acme app being created and started"
