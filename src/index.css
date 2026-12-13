@@ -55,7 +55,7 @@ body {
 .uiverse-three-body {
   --uiverse-size: 35px;
   --uiverse-speed: .8s;
-  --uiverse-color: #5d3fd3;
+  --uiverse-color: var(--sage-dark);
   position: relative;
   display: inline-block;
   width: var(--uiverse-size);
@@ -1417,6 +1417,14 @@ html.reveal-ready [data-reveal].reveal-visible {
 }
 
 .project-browser {
+  --surface: #fff;
+  --ink: #1d1d1f;
+  --sage: #8e8e93;
+  --sage-dark: #3a3a3c;
+  --sage-pale: #e5e5ea;
+  --muted: #6e6e73;
+  --line: #d2d2d7;
+  --project-dark: #1c1c1e;
   position: relative;
   align-self: center;
   justify-self: stretch;
@@ -1682,8 +1690,8 @@ html.reveal-ready [data-reveal].reveal-visible {
 }
 
 .project-browser__link:hover {
-  background: var(--sage);
-  color: var(--sage-dark);
+  background: #2c2c2e;
+  color: #fff;
 }
 
 .project-browser__link:focus-visible {
@@ -2974,6 +2982,7 @@ button:focus-visible {
   }
 
   .skills-dashboard {
+    display: none;
     width: calc(100vw - 24px);
     height: 600px;
     margin-left: calc((100% - 100vw + 24px) / 2);

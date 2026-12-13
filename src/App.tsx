@@ -455,7 +455,7 @@ function App() {
         exitTimer = window.setTimeout(() => {
           if (!disposed) setIsLoading(false)
         }, reducedMotion ? 0 : 450)
-      }, reducedMotion ? 0 : 650)
+      }, 2000)
     }
 
     if (document.readyState === 'complete') {
