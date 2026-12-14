@@ -420,9 +420,21 @@ function ProjectShowcase({ project, index }: { project: (typeof projects)[number
 // From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/tidy-walrus-92
 // MIT License, Copyright (c) dovatgabriel (Gabriel)
 function PortfolioLoader({ isExiting }: { isExiting: boolean }) {
+  const [animationRunning, setAnimationRunning] = useState(false)
+
+  useEffect(() => {
+    const firstFrame = window.requestAnimationFrame(() => {
+      setAnimationRunning(true)
+    })
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame)
+    }
+  }, [])
+
   return (
     <div
-      className={`portfolio-page-loader${isExiting ? ' is-exiting' : ''}`}
+      className={`portfolio-page-loader${isExiting ? ' is-exiting' : ''}${animationRunning ? ' is-running' : ''}`}
       role="status"
       aria-label="Loading portfolio"
       aria-live="polite"
@@ -448,9 +460,12 @@ function App() {
     let exitTimer = 0
     let watchdogTimer = 0
     let finished = false
+    let minimumTimer = 0
+    let assetsReady = false
+    let minimumElapsed = false
 
     const hideLoader = () => {
-      if (disposed || finished) return
+      if (disposed || finished || !assetsReady || !minimumElapsed) return
       finished = true
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       window.clearTimeout(watchdogTimer)
@@ -463,23 +478,46 @@ function App() {
       }, reducedMotion ? 450 : 2000)
     }
 
-    const finishLoading = () => {
+    const markAssetsReady = () => {
+      assetsReady = true
       hideLoader()
     }
 
-    if (document.readyState === 'complete') {
-      finishLoading()
-    } else {
-      window.addEventListener('load', finishLoading, { once: true })
+    minimumTimer = window.setTimeout(() => {
+      minimumElapsed = true
+      hideLoader()
+    }, 2000)
+
+    const waitForAssets = async () => {
+      const fontReady = document.fonts?.ready ?? Promise.resolve()
+      const imageReady = Promise.all(
+        Array.from(document.images)
+          .filter((image) => !image.complete)
+          .map((image) =>
+            image.decode?.().catch(() => undefined) ??
+            new Promise<void>((resolve) => {
+              image.addEventListener('load', () => resolve(), { once: true })
+              image.addEventListener('error', () => resolve(), { once: true })
+            }),
+          ),
+      )
+
+      await Promise.all([fontReady, imageReady])
+      if (!disposed) markAssetsReady()
     }
-    watchdogTimer = window.setTimeout(finishLoading, 5000)
+
+    void waitForAssets()
+    watchdogTimer = window.setTimeout(() => {
+      minimumElapsed = true
+      markAssetsReady()
+    }, 7000)
 
     return () => {
       disposed = true
       window.clearTimeout(visibleTimer)
       window.clearTimeout(exitTimer)
       window.clearTimeout(watchdogTimer)
-      window.removeEventListener('load', finishLoading)
+      window.clearTimeout(minimumTimer)
     }
   }, [])
 
@@ -496,6 +534,12 @@ function App() {
 
   useLayoutEffect(() => {
     const root = document.documentElement
+
+    if (isLoading) {
+      root.classList.remove('reveal-ready')
+      return
+    }
+
     const elements = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -530,7 +574,10 @@ function App() {
         const rect = element.getBoundingClientRect()
         if (
           rect.top < window.innerHeight * 1.08 &&
-          (rect.bottom > -window.innerHeight * 0.08 || rect.bottom < 0)
+          (
+            rect.bottom > -window.innerHeight * 0.08 ||
+            rect.bottom < 0
+          )
         ) {
           element.classList.add('reveal-visible')
           observer.unobserve(element)
@@ -555,7 +602,7 @@ function App() {
       reducedMotion.removeEventListener?.('change', handlePreferenceChange)
       root.classList.remove('reveal-ready')
     }
-  }, [])
+  }, [isLoading])
 
   const handleSectionNavigation = (event: React.MouseEvent<HTMLElement>) => {
     if (!(event.target instanceof Element)) return

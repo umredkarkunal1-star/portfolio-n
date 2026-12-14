@@ -61,10 +61,14 @@ body {
   display: inline-block;
   width: var(--uiverse-size);
   height: var(--uiverse-size);
-  animation: uiverse-three-body-spin calc(var(--uiverse-speed) * 2.5) infinite linear;
   animation-fill-mode: both;
   transform: translateZ(0);
   will-change: transform;
+}
+
+.portfolio-page-loader.is-running .uiverse-three-body {
+  animation: uiverse-three-body-spin calc(var(--uiverse-speed) * 2.5) infinite linear;
+  animation-fill-mode: both;
 }
 
 .uiverse-three-body__dot {
@@ -93,7 +97,6 @@ body {
 .uiverse-three-body__dot:nth-child(1)::after {
   bottom: 0;
   left: 0;
-  animation: uiverse-three-body-wobble-one var(--uiverse-speed) infinite ease-in-out;
   animation-delay: calc(var(--uiverse-speed) * -.3);
 }
 
@@ -107,7 +110,6 @@ body {
 .uiverse-three-body__dot:nth-child(2)::after {
   bottom: 0;
   left: 0;
-  animation: uiverse-three-body-wobble-one var(--uiverse-speed) infinite calc(var(--uiverse-speed) * -.15) ease-in-out;
 }
 
 .uiverse-three-body__dot:nth-child(3) {
@@ -119,6 +121,18 @@ body {
 .uiverse-three-body__dot:nth-child(3)::after {
   top: 0;
   left: 0;
+}
+
+.portfolio-page-loader.is-running .uiverse-three-body__dot:nth-child(1)::after {
+  animation: uiverse-three-body-wobble-one var(--uiverse-speed) infinite ease-in-out;
+  animation-delay: calc(var(--uiverse-speed) * -.3);
+}
+
+.portfolio-page-loader.is-running .uiverse-three-body__dot:nth-child(2)::after {
+  animation: uiverse-three-body-wobble-one var(--uiverse-speed) infinite calc(var(--uiverse-speed) * -.15) ease-in-out;
+}
+
+.portfolio-page-loader.is-running .uiverse-three-body__dot:nth-child(3)::after {
   animation: uiverse-three-body-wobble-two var(--uiverse-speed) infinite ease-in-out;
 }
 
