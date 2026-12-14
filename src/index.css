@@ -45,6 +45,7 @@ body {
   opacity: 1;
   visibility: visible;
   transition: opacity .45s ease, visibility .45s ease;
+  will-change: opacity;
 }
 
 .portfolio-page-loader.is-exiting {
@@ -61,6 +62,9 @@ body {
   width: var(--uiverse-size);
   height: var(--uiverse-size);
   animation: uiverse-three-body-spin calc(var(--uiverse-speed) * 2.5) infinite linear;
+  animation-fill-mode: both;
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 .uiverse-three-body__dot {
@@ -2982,7 +2986,7 @@ button:focus-visible {
   }
 
   .skills-dashboard {
-    display: none;
+    display: block;
     width: calc(100vw - 24px);
     height: 600px;
     margin-left: calc((100% - 100vw + 24px) / 2);

@@ -446,16 +446,25 @@ function App() {
     let disposed = false
     let visibleTimer = 0
     let exitTimer = 0
+    let watchdogTimer = 0
+    let finished = false
 
-    const finishLoading = () => {
+    const hideLoader = () => {
+      if (disposed || finished) return
+      finished = true
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.clearTimeout(watchdogTimer)
       visibleTimer = window.setTimeout(() => {
         if (disposed) return
         setIsLoaderExiting(true)
         exitTimer = window.setTimeout(() => {
           if (!disposed) setIsLoading(false)
         }, reducedMotion ? 0 : 450)
-      }, 2000)
+      }, reducedMotion ? 450 : 2000)
+    }
+
+    const finishLoading = () => {
+      hideLoader()
     }
 
     if (document.readyState === 'complete') {
@@ -463,11 +472,13 @@ function App() {
     } else {
       window.addEventListener('load', finishLoading, { once: true })
     }
+    watchdogTimer = window.setTimeout(finishLoading, 5000)
 
     return () => {
       disposed = true
       window.clearTimeout(visibleTimer)
       window.clearTimeout(exitTimer)
+      window.clearTimeout(watchdogTimer)
       window.removeEventListener('load', finishLoading)
     }
   }, [])
@@ -490,26 +501,58 @@ function App() {
 
     root.classList.add('reveal-ready')
 
-    if (reducedMotion.matches || !('IntersectionObserver' in window)) {
+    if (reducedMotion.matches) {
+      elements.forEach((element) => element.classList.add('reveal-visible'))
+      return () => root.classList.remove('reveal-ready')
+    }
+
+    if (!('IntersectionObserver' in window)) {
       elements.forEach((element) => element.classList.add('reveal-visible'))
       return () => root.classList.remove('reveal-ready')
     }
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.02) return
         entry.target.classList.add('reveal-visible')
         observer.unobserve(entry.target)
       })
     }, {
-      rootMargin: '0px 0px -5% 0px',
-      threshold: 0.12,
+      rootMargin: '12% 0px 10% 0px',
+      threshold: [0.02, 0.12, 0.25],
     })
 
     elements.forEach((element) => observer.observe(element))
 
+    const revealNearViewport = () => {
+      elements.forEach((element) => {
+        if (element.classList.contains('reveal-visible')) return
+        const rect = element.getBoundingClientRect()
+        if (
+          rect.top < window.innerHeight * 1.08 &&
+          (rect.bottom > -window.innerHeight * 0.08 || rect.bottom < 0)
+        ) {
+          element.classList.add('reveal-visible')
+          observer.unobserve(element)
+        }
+      })
+    }
+
+    const handlePreferenceChange = () => {
+      if (!reducedMotion.matches) return
+      elements.forEach((element) => element.classList.add('reveal-visible'))
+    }
+
+    revealNearViewport()
+    window.addEventListener('scroll', revealNearViewport, { passive: true })
+    window.addEventListener('resize', revealNearViewport)
+    reducedMotion.addEventListener?.('change', handlePreferenceChange)
+
     return () => {
       observer.disconnect()
+      window.removeEventListener('scroll', revealNearViewport)
+      window.removeEventListener('resize', revealNearViewport)
+      reducedMotion.removeEventListener?.('change', handlePreferenceChange)
       root.classList.remove('reveal-ready')
     }
   }, [])
