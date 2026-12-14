@@ -45,10 +45,9 @@ export default function AnimatedTerminal() {
     setSecondTyped(0)
     setClearing(false)
   }, [])
-  const { elementRef, isVisible, reducedMotion } = useAnimationVisibility(resetAnimation)
+  const { elementRef, isVisible } = useAnimationVisibility(resetAnimation)
 
   useEffect(() => {
-    if (reducedMotion) return
     if (!isVisible) return
 
     const later = (callback: () => void, delay: number) => {
@@ -104,7 +103,7 @@ export default function AnimatedTerminal() {
     }
 
     return cleanup
-  }, [firstTyped, isVisible, reducedMotion, secondTyped, stage])
+  }, [firstTyped, isVisible, secondTyped, stage])
 
   useEffect(() => {
     if (!clearing) return
@@ -117,9 +116,9 @@ export default function AnimatedTerminal() {
     }, 450)
   }, [clearing])
 
-  const activeStage = reducedMotion ? 11 : stage
-  const activeFirstTyped = reducedMotion ? FIRST_COMMAND.length : firstTyped
-  const activeSecondTyped = reducedMotion ? SECOND_COMMAND.length : secondTyped
+  const activeStage = stage
+  const activeFirstTyped = firstTyped
+  const activeSecondTyped = secondTyped
   const showFirstCommand = activeStage >= 1
   const showCreating = activeStage === 2
   const showCreated = activeStage >= 3

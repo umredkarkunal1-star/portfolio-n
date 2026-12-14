@@ -50,19 +50,18 @@ function WorkflowNode({
 export default function AnimatedWorkflow() {
   const [stage, setStage] = useState(0)
   const resetAnimation = useCallback(() => setStage(0), [])
-  const { elementRef, isVisible, reducedMotion } = useAnimationVisibility(resetAnimation)
+  const { elementRef, isVisible } = useAnimationVisibility(resetAnimation)
 
   useEffect(() => {
-    if (reducedMotion) return
     if (!isVisible) return
 
     const delays = [900, 850, 900, 900, 900, 1800, 450]
     return scheduleVisibleTimeout(() => {
       setStage((current) => current === 6 ? 0 : current + 1)
     }, delays[stage])
-  }, [isVisible, reducedMotion, stage])
+  }, [isVisible, stage])
 
-  const activeStage = reducedMotion ? 5 : stage
+  const activeStage = stage
   const resetting = activeStage === 6
   const visibleStage = resetting ? 0 : activeStage
   const signupActive = visibleStage === 1

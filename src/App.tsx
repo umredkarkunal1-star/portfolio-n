@@ -420,21 +420,9 @@ function ProjectShowcase({ project, index }: { project: (typeof projects)[number
 // From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/tidy-walrus-92
 // MIT License, Copyright (c) dovatgabriel (Gabriel)
 function PortfolioLoader({ isExiting }: { isExiting: boolean }) {
-  const [animationRunning, setAnimationRunning] = useState(false)
-
-  useEffect(() => {
-    const firstFrame = window.requestAnimationFrame(() => {
-      setAnimationRunning(true)
-    })
-
-    return () => {
-      window.cancelAnimationFrame(firstFrame)
-    }
-  }, [])
-
   return (
     <div
-      className={`portfolio-page-loader${isExiting ? ' is-exiting' : ''}${animationRunning ? ' is-running' : ''}`}
+      className={`portfolio-page-loader${isExiting ? ' is-exiting' : ''}`}
       role="status"
       aria-label="Loading portfolio"
       aria-live="polite"
@@ -458,66 +446,29 @@ function App() {
     let disposed = false
     let visibleTimer = 0
     let exitTimer = 0
-    let watchdogTimer = 0
-    let finished = false
-    let minimumTimer = 0
-    let assetsReady = false
-    let minimumElapsed = false
 
-    const hideLoader = () => {
-      if (disposed || finished || !assetsReady || !minimumElapsed) return
-      finished = true
+    const finishLoading = () => {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      window.clearTimeout(watchdogTimer)
       visibleTimer = window.setTimeout(() => {
         if (disposed) return
         setIsLoaderExiting(true)
         exitTimer = window.setTimeout(() => {
           if (!disposed) setIsLoading(false)
         }, reducedMotion ? 0 : 450)
-      }, reducedMotion ? 450 : 2000)
+      }, 2000)
     }
 
-    const markAssetsReady = () => {
-      assetsReady = true
-      hideLoader()
+    if (document.readyState === 'complete') {
+      finishLoading()
+    } else {
+      window.addEventListener('load', finishLoading, { once: true })
     }
-
-    minimumTimer = window.setTimeout(() => {
-      minimumElapsed = true
-      hideLoader()
-    }, 2000)
-
-    const waitForAssets = async () => {
-      const fontReady = document.fonts?.ready ?? Promise.resolve()
-      const imageReady = Promise.all(
-        Array.from(document.images)
-          .filter((image) => !image.complete)
-          .map((image) =>
-            image.decode?.().catch(() => undefined) ??
-            new Promise<void>((resolve) => {
-              image.addEventListener('load', () => resolve(), { once: true })
-              image.addEventListener('error', () => resolve(), { once: true })
-            }),
-          ),
-      )
-
-      await Promise.all([fontReady, imageReady])
-      if (!disposed) markAssetsReady()
-    }
-
-    void waitForAssets()
-    watchdogTimer = window.setTimeout(() => {
-      minimumElapsed = true
-      markAssetsReady()
-    }, 7000)
 
     return () => {
       disposed = true
       window.clearTimeout(visibleTimer)
       window.clearTimeout(exitTimer)
-      window.clearTimeout(watchdogTimer)
-      window.clearTimeout(minimumTimer)
+      window.removeEventListener('load', finishLoading)
     }
   }, [])
 
@@ -534,75 +485,34 @@ function App() {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-
-    if (isLoading) {
-      root.classList.remove('reveal-ready')
-      return
-    }
-
     const elements = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     root.classList.add('reveal-ready')
 
-    if (reducedMotion.matches) {
-      elements.forEach((element) => element.classList.add('reveal-visible'))
-      return () => root.classList.remove('reveal-ready')
-    }
-
-    if (!('IntersectionObserver' in window)) {
+    if (reducedMotion.matches || !('IntersectionObserver' in window)) {
       elements.forEach((element) => element.classList.add('reveal-visible'))
       return () => root.classList.remove('reveal-ready')
     }
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.02) return
+        if (!entry.isIntersecting) return
         entry.target.classList.add('reveal-visible')
         observer.unobserve(entry.target)
       })
     }, {
-      rootMargin: '12% 0px 10% 0px',
-      threshold: [0.02, 0.12, 0.25],
+      rootMargin: '0px 0px -5% 0px',
+      threshold: 0.12,
     })
 
     elements.forEach((element) => observer.observe(element))
 
-    const revealNearViewport = () => {
-      elements.forEach((element) => {
-        if (element.classList.contains('reveal-visible')) return
-        const rect = element.getBoundingClientRect()
-        if (
-          rect.top < window.innerHeight * 1.08 &&
-          (
-            rect.bottom > -window.innerHeight * 0.08 ||
-            rect.bottom < 0
-          )
-        ) {
-          element.classList.add('reveal-visible')
-          observer.unobserve(element)
-        }
-      })
-    }
-
-    const handlePreferenceChange = () => {
-      if (!reducedMotion.matches) return
-      elements.forEach((element) => element.classList.add('reveal-visible'))
-    }
-
-    revealNearViewport()
-    window.addEventListener('scroll', revealNearViewport, { passive: true })
-    window.addEventListener('resize', revealNearViewport)
-    reducedMotion.addEventListener?.('change', handlePreferenceChange)
-
     return () => {
       observer.disconnect()
-      window.removeEventListener('scroll', revealNearViewport)
-      window.removeEventListener('resize', revealNearViewport)
-      reducedMotion.removeEventListener?.('change', handlePreferenceChange)
       root.classList.remove('reveal-ready')
     }
-  }, [isLoading])
+  }, [])
 
   const handleSectionNavigation = (event: React.MouseEvent<HTMLElement>) => {
     if (!(event.target instanceof Element)) return
