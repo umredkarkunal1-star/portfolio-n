@@ -3460,7 +3460,7 @@ button:focus-visible {
   }
 
   .uiverse-three-body {
-    animation: uiverse-three-body-pulse 1.2s ease-in-out infinite !important;
+    animation: uiverse-three-body-spin calc(var(--uiverse-speed) * 2.5) infinite linear !important;
   }
 
   .uiverse-three-body__dot::after {
@@ -3476,9 +3476,4 @@ button:focus-visible {
   html.reveal-ready [data-reveal].reveal-visible {
     opacity: 1 !important;
   }
-}
-
-@keyframes uiverse-three-body-pulse {
-  0%, 100% { opacity: .55; }
-  50% { opacity: 1; }
 }
