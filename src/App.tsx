@@ -449,12 +449,13 @@ function App() {
 
     const finishLoading = () => {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const touchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches
       visibleTimer = window.setTimeout(() => {
         if (disposed) return
         setIsLoaderExiting(true)
         exitTimer = window.setTimeout(() => {
           if (!disposed) setIsLoading(false)
-        }, reducedMotion ? 0 : 450)
+        }, reducedMotion && !touchDevice ? 0 : 450)
       }, 2000)
     }
 
@@ -490,7 +491,8 @@ function App() {
 
     root.classList.add('reveal-ready')
 
-    if (reducedMotion.matches || !('IntersectionObserver' in window)) {
+    const touchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    if ((reducedMotion.matches && !touchDevice) || !('IntersectionObserver' in window)) {
       elements.forEach((element) => element.classList.add('reveal-visible'))
       return () => root.classList.remove('reveal-ready')
     }

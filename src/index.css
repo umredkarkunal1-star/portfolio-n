@@ -3453,3 +3453,32 @@ button:focus-visible {
     transition: none !important;
   }
 }
+
+@media (prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse) {
+  .portfolio-page-loader {
+    transition: opacity .45s ease, visibility .45s ease !important;
+  }
+
+  .uiverse-three-body {
+    animation: uiverse-three-body-pulse 1.2s ease-in-out infinite !important;
+  }
+
+  .uiverse-three-body__dot::after {
+    animation: none !important;
+  }
+
+  html.reveal-ready [data-reveal] {
+    opacity: 0 !important;
+    transform: none !important;
+    transition: opacity .24s ease !important;
+  }
+
+  html.reveal-ready [data-reveal].reveal-visible {
+    opacity: 1 !important;
+  }
+}
+
+@keyframes uiverse-three-body-pulse {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
