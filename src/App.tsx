@@ -456,7 +456,7 @@ function App() {
         exitTimer = window.setTimeout(() => {
           if (!disposed) setIsLoading(false)
         }, reducedMotion && !touchDevice ? 0 : 450)
-      }, 2000)
+      }, 1000)
     }
 
     if (document.readyState === 'complete') {
