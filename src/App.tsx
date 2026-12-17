@@ -11,7 +11,8 @@ import {
   Terminal,
   UserRound,
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import AgentCollaboration from './AgentCollaboration'
 import AnimatedTerminal from './AnimatedTerminal'
 import AnimatedWorkflow from './AnimatedWorkflow'
 import ShaderReveal from './ShaderReveal'
@@ -196,7 +197,10 @@ function TechTextHeading() {
       })
 
       glyphsRef.current = glyphs
+      const typingActive = heading.dataset.buildTyping === 'true'
+      const typedGlyphs = Number(heading.dataset.buildTyped ?? glyphs.length)
       for (const glyph of glyphs) {
+        if (typingActive && glyph.index >= typedGlyphs) break
         if (!glyph.character.trim()) continue
         context.font = glyph.font
         context.fillStyle = glyph.color
@@ -222,6 +226,7 @@ function TechTextHeading() {
     const observer = new ResizeObserver(scheduleDraw)
     observer.observe(heading)
     window.addEventListener('resize', scheduleDraw)
+    heading.addEventListener('portfolio-build-typing', scheduleDraw)
     redrawRef.current = scheduleDraw
     scheduleDraw()
     document.fonts.ready.then(scheduleDraw)
@@ -231,6 +236,7 @@ function TechTextHeading() {
       if (frame) window.cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('resize', scheduleDraw)
+      heading.removeEventListener('portfolio-build-typing', scheduleDraw)
       redrawRef.current = () => {}
     }
   }, [])
@@ -441,6 +447,8 @@ function App() {
   const [activeDesktopSection, setActiveDesktopSection] = useState('home')
   const [isLoading, setIsLoading] = useState(true)
   const [isLoaderExiting, setIsLoaderExiting] = useState(false)
+  const [isBuilding, setIsBuilding] = useState(true)
+  const handleBuildComplete = useCallback(() => setIsBuilding(false), [])
 
   useEffect(() => {
     let disposed = false
@@ -612,6 +620,7 @@ function App() {
     <>
       {isLoading && <PortfolioLoader isExiting={isLoaderExiting} />}
       <main
+        className={isBuilding ? 'portfolio-building' : undefined}
         onClick={handleSectionNavigation}
         aria-hidden={isLoading ? true : undefined}
         inert={isLoading ? true : undefined}
@@ -751,6 +760,7 @@ function App() {
         <small data-reveal="fade">© 2026 Kunal Umredkar</small>
       </footer>
       </main>
+      <AgentCollaboration onBuildComplete={handleBuildComplete} />
     </>
   )
 }
