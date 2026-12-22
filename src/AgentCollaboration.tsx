@@ -257,6 +257,7 @@ function AgentCollaboration({ onBuildComplete }: AgentCollaborationProps) {
   const audioContextRef = useRef<AudioContext | null>(null)
   const audioBufferRef = useRef<AudioBuffer | null>(null)
   const audioSourceRef = useRef<AudioBufferSourceNode | null>(null)
+  const audioStartedRef = useRef(false)
   const startedAtRef = useRef<number | null>(null)
   const hasStartedRef = useRef(false)
   const guideRefs = useRef({ vertical: null as HTMLDivElement | null, horizontal: null as HTMLDivElement | null })
@@ -318,19 +319,18 @@ function AgentCollaboration({ onBuildComplete }: AgentCollaborationProps) {
     }
   }, [])
 
-  const startBuild = useCallback(async () => {
+  const startBuildAudio = useCallback(async () => {
     const context = audioContextRef.current
     const buffer = audioBufferRef.current
-    if (hasStartedRef.current || !context || !buffer || audioError) return
-
-    startedAtRef.current = performance.now()
-    hasStartedRef.current = true
-    setHasStarted(true)
-    setActivity('Starting Home')
+    if (!hasStartedRef.current || !context || !buffer || audioError || audioStartedRef.current) return
+    audioStartedRef.current = true
 
     try {
       if (context.state !== 'running') await context.resume()
-      if (hasStartedRef.current && context.state !== 'running') return
+      if (!hasStartedRef.current || context.state !== 'running') {
+        audioStartedRef.current = false
+        return
+      }
 
       const source = context.createBufferSource()
       source.buffer = buffer
@@ -348,17 +348,31 @@ function AgentCollaboration({ onBuildComplete }: AgentCollaborationProps) {
       }
       audioSourceRef.current = source
     } catch (error) {
+      audioStartedRef.current = false
       console.error('Unable to start the supplied build audio.', error)
     }
   }, [audioError])
 
   useEffect(() => {
-    if (!audioReady || audioError || motionReduced || hasStartedRef.current) return
+    if (!audioReady || audioError || !hasStarted) return
+    void startBuildAudio()
+  }, [audioReady, audioError, hasStarted, startBuildAudio])
+
+  const startBuild = useCallback(() => {
+    if (hasStartedRef.current) return
+    startedAtRef.current = performance.now()
+    hasStartedRef.current = true
+    setHasStarted(true)
+    setActivity('Starting Home')
+  }, [])
+
+  useEffect(() => {
+    if (motionReduced || hasStartedRef.current) return
     const timer = window.setTimeout(() => {
       if (!hasStartedRef.current) void startBuild()
     }, 1550)
     return () => window.clearTimeout(timer)
-  }, [audioReady, audioError, motionReduced, startBuild])
+  }, [motionReduced, startBuild])
 
   useEffect(() => {
     const motionReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
