@@ -411,18 +411,21 @@ function AgentCollaboration({ onBuildComplete }: AgentCollaborationProps) {
     }
 
     const startedAt = startedAtRef.current ?? performance.now()
+    const mobile = window.matchMedia('(max-width: 600px)').matches
     const agents: AgentMotion[] = agentRoster.slice(0, agentCount).map((_, index) => {
       const edge = index % 4
       const x = edge === 0 ? -24 : edge === 1 ? window.innerWidth + 24 : window.innerWidth * (0.12 + (index / 8) * 0.76)
       const y = edge === 2 ? -24 : edge === 3 ? window.innerHeight + 24 : window.innerHeight * (0.18 + (index % 4) * 0.16)
+      const startX = mobile ? clamp(x, 12, window.innerWidth - 18) : x
+      const startY = mobile ? clamp(y, 12, window.innerHeight - 23) : y
       return {
         index,
-        x,
-        y,
-        fromX: x,
-        fromY: y,
-        toX: x,
-        toY: y,
+        x: startX,
+        y: startY,
+        fromX: startX,
+        fromY: startY,
+        toX: startX,
+        toY: startY,
         startedAt,
         duration: 1,
         target: null,
